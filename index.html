@@ -7,34 +7,57 @@
 <script src="https://unpkg.com/html5-qrcode"></script>
 <style>
 body{font-family:Arial;margin:10px;background:#f5f5f5}
-h2{text-align:center}
+h2{text-align:center;margin-bottom:2px}
+.sub{text-align:center;color:#555;margin-top:0}
 #reader{width:100%;max-width:400px;margin:auto}
+#usbBox{text-align:center;margin-top:15px;background:white;padding:10px;border:1px solid #ddd}
+#usbBox input{width:80%;padding:10px;font-size:16px;text-align:center}
 table{width:100%;background:white;margin-top:15px;border-collapse:collapse}
 th,td{border:1px solid #ddd;padding:8px;text-align:left}
-button{width:100%;padding:15px;background:green;color:white;font-size:18px;border:none;margin-top:15px}
-.qty button{width:30px;padding:5px}
+button{width:100%;padding:15px;background:green;color:white;font-size:18px;border:none;margin-top:10px;cursor:pointer}
+.printBtn{background:blue}
+.qty button{width:30px;padding:5px;margin-top:0}
+@media print{
+  #reader, #usbBox, button, #status{display:none !important}
+  body{background:white;margin:0}
+  table{margin-top:0}
+}
 </style>
 </head>
 <body>
 <h2>Kamran's Store</h2>
-<p style="text-align:center">Main Bela Bazar</p>
+<p class="sub">Main Bela Bazar</p>
 <div id="reader"></div>
-<div id="status">Products load ho rahe hain...</div>
+
+<div id="usbBox">
+<b>Dukaan Wala Scanner:</b><br>
+<input id="usbInput" placeholder="Yahan scan karein..." autocomplete="off">
+<p style="font-size:12px;color:#777;margin:5px">USB Scanner se scan karein, khud add ho jayega</p>
+</div>
+
+<div id="status" style="text-align:center;margin-top:10px">Products load ho rahe hain...</div>
+
+<div id="billArea">
 <table>
 <thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Total</th></tr></thead>
 <tbody id="cart"></tbody>
 </table>
 <h3 style="text-align:right">Grand Total: <span id="grand">0</span></h3>
+<p style="text-align:center;font-size:12px">Date: <span id="billDate"></span></p>
+</div>
+
 <button onclick="saveBill()">SAVE BILL</button>
+<button class="printBtn" onclick="window.print()">PRINT BILL</button>
 
 <script>
 const API = "https://script.google.com/macros/s/AKfycbzWpyrbiUGVA4qJMRW0oKzCZ6ITtpd4AB-iw_Ky97ZLae5HvMHmogYYp3CptrCL3IWL/exec";
 let products = {};
 let cart = {};
+document.getElementById('billDate').innerText = new Date().toLocaleDateString();
 
 fetch(API).then(r=>r.json()).then(data=>{
-  data.forEach(p=> products[String(p.barcode)] = p);
-  document.getElementById('status').innerText = "Scanner tayyar hai! Barcode scan karein";
+  data.forEach(p=> products[String(p.barcode).trim()] = p);
+  document.getElementById('status').innerText = "Scanner tayyar hai!";
   startScanner();
 }).catch(e=> document.getElementById('status').innerText = "Products load nahi hue");
 
@@ -44,15 +67,30 @@ function startScanner(){
 }
 let last = "";
 function onScan(code){
+  code = String(code).trim();
   if(code === last) return;
   last = code;
   setTimeout(()=> last="", 1500);
-  let p = products[String(code)];
+  addProduct(code);
+}
+function addProduct(code){
+  code = String(code).trim();
+  let p = products[code];
   if(!p){ alert("Product nahi mila: " + code); return; }
   if(cart[code]) cart[code].qty++;
   else cart[code] = {barcode:code, name:p.name, price:p.price, qty:1};
   render();
 }
+
+// USB Scanner support
+document.getElementById('usbInput').addEventListener('keypress', function(e){
+  if(e.key === 'Enter'){
+    let code = this.value.trim();
+    if(code) addProduct(code);
+    this.value = "";
+  }
+});
+
 function render(){
   let html="", total=0;
   for(let code in cart){
@@ -73,7 +111,7 @@ function saveBill(){
   let items = Object.values(cart);
   if(items.length==0){ alert("Bill khali hai"); return; }
   fetch(API, {method:"POST", body:JSON.stringify(items)})
-  .then(()=>{ alert("Bill Sales me Save ho gaya!"); cart={}; render(); });
+  .then(()=>{ alert("Bill Sales me Save ho gaya!"); });
 }
 </script>
 </body>
