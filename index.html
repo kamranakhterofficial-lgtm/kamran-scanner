@@ -6,21 +6,21 @@
 <title>Kamran's Store Scanner</title>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <style>
-body{font-family:Arial;margin:10px;background:#f5f5f5}
-h2{text-align:center;margin-bottom:2px}
-.sub{text-align:center;color:#555;margin-top:0}
-#reader{width:100%;max-width:400px;margin:auto}
-#usbBox{text-align:center;margin-top:15px;background:white;padding:10px;border:1px solid #ddd}
-#usbBox input{width:80%;padding:10px;font-size:16px;text-align:center}
-table{width:100%;background:white;margin-top:15px;border-collapse:collapse}
-th,td{border:1px solid #ddd;padding:8px;text-align:left}
-button{width:100%;padding:15px;background:green;color:white;font-size:18px;border:none;margin-top:10px;cursor:pointer}
+body{font-family:Arial;margin:8px;background:#f5f5f5}
+h2{text-align:center;margin-bottom:2px;font-size:20px}
+.sub{text-align:center;color:#555;margin:0;font-size:13px}
+#reader{width:100%;max-width:320px;margin:auto}
+#usbBox,#manualBox{text-align:center;margin-top:10px;background:white;padding:8px;border:1px solid #ddd}
+#usbBox input,#manualBox input{width:90%;padding:8px;font-size:14px;text-align:center;margin:3px 0}
+table{width:100%;background:white;margin-top:10px;border-collapse:collapse;font-size:13px}
+th,td{border:1px solid #ddd;padding:5px;text-align:left}
+button{width:100%;padding:12px;background:green;color:white;font-size:16px;border:none;margin-top:8px;cursor:pointer}
 .printBtn{background:blue}
-.qty button{width:30px;padding:5px;margin-top:0}
+.smallBtn{background:#333;padding:8px;font-size:14px}
+.qty button{width:26px;padding:3px;margin-top:0;font-size:13px}
 @media print{
-  #reader, #usbBox, button, #status{display:none !important}
+  #reader, #usbBox, #manualBox, button, #status{display:none !important}
   body{background:white;margin:0}
-  table{margin-top:0}
 }
 </style>
 </head>
@@ -30,20 +30,27 @@ button{width:100%;padding:15px;background:green;color:white;font-size:18px;borde
 <div id="reader"></div>
 
 <div id="usbBox">
-<b>Dukaan Wala Scanner:</b><br>
-<input id="usbInput" placeholder="Yahan scan karein..." autocomplete="off">
-<p style="font-size:12px;color:#777;margin:5px">USB Scanner se scan karein, khud add ho jayega</p>
+<b>USB / Dukaan Wala Scanner:</b><br>
+<input id="usbInput" placeholder="Yahan click karke scan karein..." autocomplete="off">
 </div>
 
-<div id="status" style="text-align:center;margin-top:10px">Products load ho rahe hain...</div>
+<div id="manualBox">
+<b>Manual Add - Jiska Barcode Na Ho:</b><br>
+<input id="mBarcode" placeholder="Barcode likhein - Misal: 999001">
+<input id="mName" placeholder="Product ka Naam likhein">
+<input id="mPrice" type="number" placeholder="Price likhein">
+<button class="smallBtn" onclick="manualAdd()">MANUAL ADD KARO</button>
+</div>
+
+<div id="status" style="text-align:center;margin-top:8px;font-size:13px">Products load ho rahe hain...</div>
 
 <div id="billArea">
 <table>
 <thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Total</th></tr></thead>
 <tbody id="cart"></tbody>
 </table>
-<h3 style="text-align:right">Grand Total: <span id="grand">0</span></h3>
-<p style="text-align:center;font-size:12px">Date: <span id="billDate"></span></p>
+<h3 style="text-align:right;font-size:16px">Grand Total: <span id="grand">0</span></h3>
+<p style="text-align:center;font-size:11px">Date: <span id="billDate"></span></p>
 </div>
 
 <button onclick="saveBill()">SAVE BILL</button>
@@ -57,12 +64,12 @@ document.getElementById('billDate').innerText = new Date().toLocaleDateString();
 
 fetch(API).then(r=>r.json()).then(data=>{
   data.forEach(p=> products[String(p.barcode).trim()] = p);
-  document.getElementById('status').innerText = "Scanner tayyar hai!";
+  document.getElementById('status').innerText = "Scanner tayyar hai! Mobile, Laptop sab par chalega";
   startScanner();
 }).catch(e=> document.getElementById('status').innerText = "Products load nahi hue");
 
 function startScanner(){
-  const scanner = new Html5QrcodeScanner("reader", {fps:10, qrbox:250});
+  const scanner = new Html5QrcodeScanner("reader", {fps:10, qrbox:220});
   scanner.render(onScan);
 }
 let last = "";
@@ -70,19 +77,34 @@ function onScan(code){
   code = String(code).trim();
   if(code === last) return;
   last = code;
-  setTimeout(()=> last="", 1500);
+  setTimeout(()=> last="", 2000);
   addProduct(code);
 }
+
 function addProduct(code){
   code = String(code).trim();
+  // 2. Ek product ek bill me ek baar
+  if(cart[code]){
+    alert("Ye product pehle se bill me hai! Qty barhane ke liye + dabayen");
+    return;
+  }
   let p = products[code];
-  if(!p){ alert("Product nahi mila: " + code); return; }
-  if(cart[code]) cart[code].qty++;
-  else cart[code] = {barcode:code, name:p.name, price:p.price, qty:1};
+  if(!p){ alert("Product nahi mila: " + code + " - Manual Add use karein"); return; }
+  cart[code] = {barcode:code, name:p.name, price:p.price, qty:1};
   render();
 }
 
-// USB Scanner support
+function manualAdd(){
+  let code = document.getElementById('mBarcode').value.trim();
+  let name = document.getElementById('mName').value.trim();
+  let price = document.getElementById('mPrice').value.trim();
+  if(!code || !name || !price){ alert("Barcode, Naam aur Price teeno likhein"); return; }
+  if(cart[code]){ alert("Ye pehle se bill me hai, + dabayen"); return; }
+  cart[code] = {barcode:code, name:name, price:Number(price), qty:1};
+  document.getElementById('mBarcode').value=""; document.getElementById('mName').value=""; document.getElementById('mPrice').value="";
+  render();
+}
+
 document.getElementById('usbInput').addEventListener('keypress', function(e){
   if(e.key === 'Enter'){
     let code = this.value.trim();
@@ -111,7 +133,10 @@ function saveBill(){
   let items = Object.values(cart);
   if(items.length==0){ alert("Bill khali hai"); return; }
   fetch(API, {method:"POST", body:JSON.stringify(items)})
-  .then(()=>{ alert("Bill Sales me Save ho gaya!"); });
+  .then(()=>{ 
+    alert("Bill Save ho gaya! Naya bill shuru karein"); 
+    cart={}; render(); // 3. Bill ke baad sab saaf
+  });
 }
 </script>
 </body>
