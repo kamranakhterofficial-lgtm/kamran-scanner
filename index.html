@@ -6,138 +6,472 @@
 <title>Kamran's Store Scanner</title>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <style>
-body{font-family:Arial;margin:8px;background:#f5f5f5}
-h2{text-align:center;margin-bottom:2px;font-size:20px}
-.sub{text-align:center;color:#555;margin:0;font-size:13px}
-#reader{width:100%;max-width:320px;margin:auto}
-#usbBox,#manualBox{text-align:center;margin-top:10px;background:white;padding:8px;border:1px solid #ddd}
-#usbBox input,#manualBox input{width:90%;padding:10px;font-size:16px;text-align:center;margin:3px 0}
-table{width:100%;background:white;margin-top:10px;border-collapse:collapse;font-size:13px}
-th,td{border:1px solid #ddd;padding:5px;text-align:left}
-button{width:100%;padding:12px;background:green;color:white;font-size:16px;border:none;margin-top:8px;cursor:pointer}
-.printBtn{background:blue}
-.smallBtn{background:#333;padding:10px;font-size:15px}
-.qty button{width:26px;padding:3px;margin-top:0;font-size:13px}
-@media print{
-  #reader, #usbBox, #manualBox, button, #status{display:none !important}
-  body{background:white;margin:0}
-}
+  *{box-sizing:border-box}
+  body{font-family:Arial,sans-serif;margin:0;background:#eef2f5;color:#17202a}
+  .wrap{max-width:1180px;margin:auto;padding:8px 8px 92px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#123c2b;color:#fff;border-radius:12px;padding:9px 12px}
+  h1{font-size:21px;line-height:1.1;margin:0}
+  .sub{font-size:12px;opacity:.88;margin-top:2px}
+  .device{text-align:right;font-size:11px;line-height:1.35;white-space:nowrap}
+  .layout{display:grid;grid-template-columns:minmax(280px,390px) 1fr;gap:10px;margin-top:10px;align-items:start}
+  .card{background:#fff;border:1px solid #d9e1e7;border-radius:12px;padding:9px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+  .card h2{font-size:14px;margin:0 0 7px}
+  #reader{width:100%;max-width:330px;margin:auto;overflow:hidden;border-radius:9px}
+  #reader video{max-height:230px;object-fit:cover}
+  #reader__dashboard_section_csr button,#reader__dashboard_section_swaplink{font-size:12px!important}
+  .inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+  label{font-size:12px;font-weight:700;display:block;margin-bottom:4px}
+  input{width:100%;padding:9px;border:1px solid #b9c6cf;border-radius:8px;font-size:15px;background:#fff}
+  input:focus{outline:2px solid #16834d;border-color:#16834d}
+  .hint{font-size:11px;color:#66727c;margin:4px 0 0}
+  #status{margin-top:9px;padding:8px 9px;border-radius:8px;background:#eaf5ee;color:#14532d;font-size:13px;text-align:center;min-height:34px}
+  #status.error{background:#fdecec;color:#8b1e1e}
+  #status.busy{background:#fff4d6;color:#6b4e00}
+  .bill-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;border-bottom:2px dashed #cbd5dc;padding-bottom:7px}
+  .bill-head h2{font-size:18px;margin:0}
+  .bill-meta{font-size:11px;color:#5d6b75;text-align:right;line-height:1.4}
+  table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
+  th,td{padding:6px 4px;border-bottom:1px solid #e3e9ed;text-align:left;vertical-align:middle}
+  th{font-size:11px;text-transform:uppercase;color:#5d6b75;background:#f7f9fa}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  tr.newest{background:#eaf7ee}
+  .new-tag{display:inline-block;background:#16834d;color:#fff;border-radius:99px;padding:1px 5px;font-size:9px;font-weight:700;margin-left:4px;vertical-align:middle}
+  .barcode{display:block;font-size:10px;color:#7a8791;margin-top:1px}
+  .qty{display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+  .qty button{width:25px;height:25px;border:0;border-radius:6px;background:#263746;color:#fff;font-size:15px;cursor:pointer}
+  .empty{text-align:center;color:#7a8791;padding:22px 6px}
+  .summary{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #cfd9df;box-shadow:0 -3px 14px rgba(0,0,0,.10);z-index:20}
+  .summary-inner{max-width:1180px;margin:auto;display:grid;grid-template-columns:1fr 130px 150px 120px;gap:8px;align-items:center;padding:8px}
+  .total{font-size:13px;line-height:1.25}
+  .total strong{display:block;font-size:21px;color:#123c2b}
+  .cash label{margin-bottom:2px}
+  .cash input{padding:8px;font-size:14px}
+  .change{font-size:11px;color:#14532d;margin-top:2px;min-height:14px}
+  button.action{border:0;border-radius:9px;padding:12px 8px;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+  #saveBtn{background:#16834d}
+  #printBtn{background:#245b9f}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  .receipt-foot{display:none}
+  @media(max-width:760px){
+    .wrap{padding:6px 6px 88px}
+    header{padding:8px 10px;border-radius:10px}
+    h1{font-size:18px}
+    .layout{grid-template-columns:1fr;gap:8px;margin-top:8px}
+    .card{padding:8px;border-radius:10px}
+    #reader{max-width:285px}
+    #reader video{max-height:190px}
+    .inputs{grid-template-columns:1fr 1fr;gap:6px}
+    input{padding:8px;font-size:14px}
+    table{font-size:12px}
+    th,td{padding:5px 3px}
+    .summary-inner{grid-template-columns:1fr 105px 118px 92px;gap:6px;padding:7px 6px}
+    .total strong{font-size:18px}
+    button.action{font-size:13px;padding:11px 4px}
+  }
+  @media(max-width:430px){
+    .inputs{grid-template-columns:1fr}
+    .device{display:none}
+    .summary-inner{grid-template-columns:1fr 92px 108px 78px}
+    .cash label{display:none}
+  }
+  @media print{
+    @page{size:80mm auto;margin:4mm}
+    body{background:#fff}
+    .wrap{max-width:none;padding:0}
+    header,.controls,.summary,#status,.qty button{display:none!important}
+    .layout{display:block;margin:0}
+    .card{border:0;box-shadow:none;border-radius:0;padding:0}
+    .bill-head{display:block;text-align:center;border-bottom:1px dashed #999}
+    .bill-head h2{font-size:19px}
+    .bill-meta{text-align:center}
+    table{font-size:11px}
+    th,td{border-bottom:1px dotted #bbb;padding:4px 2px}
+    .new-tag,.barcode{display:none}
+    .receipt-foot{display:block;text-align:center;font-size:11px;border-top:1px dashed #999;margin-top:8px;padding-top:7px}
+  }
 </style>
 </head>
 <body>
-<h2>Kamran's Store</h2>
-<p class="sub">Main Bela Bazar</p>
-<div id="reader"></div>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Kamran's Store</h1>
+      <div class="sub">Main Bela Bazar · Barcode Billing</div>
+    </div>
+    <div class="device">
+      <div id="deviceLabel"></div>
+      <div id="billLabel"></div>
+    </div>
+  </header>
 
-<div id="usbBox">
-<b>USB / Dukaan Wala Scanner:</b><br>
-<input id="usbInput" placeholder="Yahan click karke scan karein..." autocomplete="off">
-<p style="font-size:11px;color:#777;margin:2px">Scanner khud code likh kar khud Add kar dega</p>
+  <div class="layout">
+    <section class="card controls">
+      <h2>Scan Karein</h2>
+      <div id="reader"></div>
+      <div class="inputs">
+        <div>
+          <label for="usbInput">USB / Dukaan Wala Scanner</label>
+          <input id="usbInput" placeholder="Yahan click karke scan karein" autocomplete="off">
+          <p class="hint">Scanner khud code likh kar Add kar dega.</p>
+        </div>
+        <div>
+          <label for="mBarcode">Manual Barcode</label>
+          <input id="mBarcode" placeholder="Barcode likh kar Enter dabayen" autocomplete="off" inputmode="numeric">
+          <p class="hint">Naam aur price Google Sheet se ayegi.</p>
+        </div>
+      </div>
+      <div id="status" role="status" aria-live="polite">Products load ho rahe hain...</div>
+    </section>
+
+    <section class="card" id="billArea">
+      <div class="bill-head">
+        <div>
+          <h2>Bill</h2>
+          <div class="sub" style="color:#5d6b75">Naya scan kiya gaya product sab se ooper ayega.</div>
+        </div>
+        <div class="bill-meta">
+          <div id="billDate"></div>
+          <div id="billMeta"></div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Product</th><th class="num">Price</th><th>Qty</th><th class="num">Total</th></tr>
+        </thead>
+        <tbody id="cart"></tbody>
+      </table>
+      <div class="receipt-foot">
+        <strong>Grand Total: Rs <span id="printGrand">0</span></strong><br>
+        Shukriya! Dobara tashreef layen.
+      </div>
+    </section>
+  </div>
 </div>
 
-<div id="manualBox">
-<b>Manual Add - Sirf Barcode Likhein:</b><br>
-<input id="mBarcode" placeholder="Barcode number likhein" autocomplete="off">
-<button class="smallBtn" onclick="manualAdd()">ADD KARO</button>
+<div class="summary">
+  <div class="summary-inner">
+    <div class="total"><span id="itemCount">0 items</span><strong>Rs <span id="grand">0</span></strong></div>
+    <div class="cash">
+      <label for="cashInput">Cash Received</label>
+      <input id="cashInput" type="number" min="0" inputmode="numeric" placeholder="Cash">
+      <div class="change" id="changeText"></div>
+    </div>
+    <button class="action" id="saveBtn" type="button">SAVE BILL</button>
+    <button class="action" id="printBtn" type="button">PRINT</button>
+  </div>
 </div>
-
-<div id="status" style="text-align:center;margin-top:8px;font-size:13px">Products load ho rahe hain...</div>
-
-<div id="billArea">
-<table>
-<thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Total</th></tr></thead>
-<tbody id="cart"></tbody>
-</table>
-<h3 style="text-align:right;font-size:16px">Grand Total: <span id="grand">0</span></h3>
-<p style="text-align:center;font-size:11px">Date: <span id="billDate"></span></p>
-</div>
-
-<button onclick="saveBill()">SAVE BILL</button>
-<button class="printBtn" onclick="window.print()">PRINT BILL</button>
 
 <script>
 const API = "https://script.google.com/macros/s/AKfycbzWpyrbiUGVA4qJMRW0oKzCZ6ITtpd4AB-iw_Ky97ZLae5HvMHmogYYp3CptrCL3IWL/exec";
+const CART_KEY = "kamranScannerCartV2";
+const DEVICE_KEY = "kamranScannerDeviceId";
+
 let products = {};
 let cart = {};
-document.getElementById('billDate').innerText = new Date().toLocaleDateString();
-
-fetch(API).then(r=>r.json()).then(data=>{
-  data.forEach(p=> products[String(p.barcode).trim()] = p);
-  document.getElementById('status').innerText = "Scanner tayyar hai!";
-  startScanner();
-}).catch(e=> document.getElementById('status').innerText = "Products load nahi hue");
-
-function startScanner(){
-  const scanner = new Html5QrcodeScanner("reader", {fps:10, qrbox:220});
-  scanner.render(onScan);
-}
-let last = "";
-function onScan(code){
-  code = String(code).trim();
-  if(code === last) return;
-  last = code;
-  setTimeout(()=> last="", 2000);
-  addProduct(code);
+let cartOrder = []; // newest first for display
+let productsLoaded = false;
+let scannerStarted = false;
+let isSaving = false;
+let lastScan = "";
+let lastScanAt = 0;
+let billSessionId = makeId("B");
+let deviceId = localStorage.getItem(DEVICE_KEY);
+if (!deviceId) {
+  deviceId = makeId("D");
+  localStorage.setItem(DEVICE_KEY, deviceId);
 }
 
-function addProduct(code){
-  code = String(code).trim();
-  if(cart[code]){
-    alert("Ye product pehle se bill me hai! Qty ke liye + dabayen");
+const els = {
+  status: document.getElementById("status"),
+  cart: document.getElementById("cart"),
+  grand: document.getElementById("grand"),
+  printGrand: document.getElementById("printGrand"),
+  itemCount: document.getElementById("itemCount"),
+  usb: document.getElementById("usbInput"),
+  manual: document.getElementById("mBarcode"),
+  save: document.getElementById("saveBtn"),
+  print: document.getElementById("printBtn"),
+  cash: document.getElementById("cashInput"),
+  change: document.getElementById("changeText"),
+  billDate: document.getElementById("billDate"),
+  billMeta: document.getElementById("billMeta"),
+  deviceLabel: document.getElementById("deviceLabel"),
+  billLabel: document.getElementById("billLabel")
+};
+
+function makeId(prefix) {
+  return prefix + "-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+}
+function money(value) {
+  const number = Number(value) || 0;
+  return number.toLocaleString("en-PK", {maximumFractionDigits: 2});
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[ch]));
+}
+function setStatus(message, type) {
+  els.status.textContent = message;
+  els.status.className = type || "";
+}
+function updateBillMeta() {
+  const now = new Date();
+  els.billDate.textContent = now.toLocaleDateString("en-GB") + " · " + now.toLocaleTimeString("en-US", {hour:"numeric", minute:"2-digit"});
+  els.billMeta.textContent = "Bill " + billSessionId;
+  els.deviceLabel.textContent = "Device " + deviceId;
+  els.billLabel.textContent = "Bill " + billSessionId;
+}
+function saveLocalCart() {
+  localStorage.setItem(CART_KEY, JSON.stringify({cart, cartOrder, billSessionId}));
+}
+function restoreLocalCart() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_KEY) || "null");
+    if (!saved || !saved.cart || !Array.isArray(saved.cartOrder)) return;
+    cart = saved.cart;
+    cartOrder = saved.cartOrder.filter(code => cart[code]);
+    if (saved.billSessionId) billSessionId = saved.billSessionId;
+  } catch (_) {
+    localStorage.removeItem(CART_KEY);
+  }
+}
+
+async function loadProducts(firstLoad) {
+  try {
+    const response = await fetch(API, {cache:"no-store"});
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const data = await response.json();
+    if (!Array.isArray(data)) throw new Error("Products ka data sahi nahi aya");
+    const next = {};
+    data.forEach(p => {
+      if (p && p.barcode !== undefined) next[String(p.barcode).trim()] = p;
+    });
+    products = next;
+    productsLoaded = true;
+    if (firstLoad) {
+      setStatus("Scanner tayyar hai! " + Object.keys(products).length + " products load ho gaye.");
+      if (!window.matchMedia("(pointer: coarse)").matches) els.usb.focus();
+    }
+  } catch (error) {
+    productsLoaded = false;
+    setStatus("Products load nahi hue. Internet check karke page refresh karein.", "error");
+  }
+}
+
+function startScanner() {
+  if (scannerStarted) return;
+  scannerStarted = true;
+  if (typeof Html5QrcodeScanner === "undefined") {
+    setStatus("Camera scanner load nahi hua. Internet check karke page refresh karein.", "error");
     return;
   }
-  let p = products[code];
-  if(!p){ alert("Product Sheet me nahi mila: " + code); return; }
-  cart[code] = {barcode:code, name:p.name, price:p.price, qty:1};
-  render();
+  try {
+    const scanner = new Html5QrcodeScanner("reader", {
+      fps: 10,
+      qrbox: (viewfinderWidth, viewfinderHeight) => {
+        const size = Math.max(170, Math.min(230, Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.72)));
+        return {width:size, height:size};
+      },
+      rememberLastUsedCamera: true
+    });
+    scanner.render(onScan, () => {});
+  } catch (_) {
+    setStatus("Camera start nahi hua. Page ko HTTPS link par khol kar camera permission Allow karein.", "error");
+  }
 }
-
-// Manual - Sirf Barcode, Naam/Price Sheet se
-function manualAdd(){
-  let code = document.getElementById('mBarcode').value.trim();
-  if(!code){ alert("Pehle barcode likhein"); return; }
+function onScan(code) {
+  code = String(code).trim();
+  const now = Date.now();
+  if (code === lastScan && now - lastScanAt < 1400) return;
+  lastScan = code;
+  lastScanAt = now;
   addProduct(code);
-  document.getElementById('mBarcode').value="";
-  document.getElementById('mBarcode').focus();
 }
-document.getElementById('mBarcode').addEventListener('keypress', function(e){
-  if(e.key === 'Enter') manualAdd();
+
+function addProduct(code) {
+  if (isSaving) {
+    setStatus("Bill save ho raha hai, zara intezar karein.", "busy");
+    return;
+  }
+  code = String(code).trim();
+  if (!code) return;
+  if (!productsLoaded) {
+    setStatus("Products abhi load nahi hue. Thora intezar karein.", "error");
+    return;
+  }
+  const product = products[code];
+  if (!product) {
+    setStatus("Product Sheet me nahi mila: " + code, "error");
+    return;
+  }
+  if (cart[code]) {
+    cart[code].qty += 1;
+  } else {
+    cart[code] = {
+      barcode: code,
+      name: String(product.name || "Product"),
+      price: Number(product.price) || 0,
+      qty: 1
+    };
+  }
+  cartOrder = [code, ...cartOrder.filter(item => item !== code)];
+  saveLocalCart();
+  render();
+  setStatus(cart[code].name + " add ho gaya. Qty: " + cart[code].qty);
+}
+
+function manualAdd() {
+  const code = els.manual.value.trim();
+  if (!code) {
+    setStatus("Pehle barcode likhein.", "error");
+    return;
+  }
+  addProduct(code);
+  els.manual.value = "";
+  els.manual.focus();
+}
+els.manual.addEventListener("keydown", event => {
+  if (event.key === "Enter") manualAdd();
+});
+els.usb.addEventListener("keydown", event => {
+  if (event.key !== "Enter") return;
+  const code = els.usb.value.trim();
+  if (code) addProduct(code);
+  els.usb.value = "";
 });
 
-// USB Scanner - Khud Enter dabata hai, khud Add ho jayega
-document.getElementById('usbInput').addEventListener('keypress', function(e){
-  if(e.key === 'Enter'){
-    let code = this.value.trim();
-    if(code) addProduct(code);
-    this.value = "";
+function changeQty(code, difference) {
+  if (isSaving || !cart[code]) return;
+  cart[code].qty += difference;
+  if (cart[code].qty <= 0) {
+    delete cart[code];
+    cartOrder = cartOrder.filter(item => item !== code);
   }
-});
-
-function render(){
-  let html="", total=0;
-  for(let code in cart){
-    let i = cart[code];
-    let t = i.price * i.qty;
-    total += t;
-    html += `<tr><td>${i.name}</td><td>${i.price}</td><td class="qty"><button onclick="changeQty('${code}',-1)">-</button> ${i.qty} <button onclick="changeQty('${code}',1)">+</button></td><td>${t}</td></tr>`;
-  }
-  document.getElementById('cart').innerHTML = html;
-  document.getElementById('grand').innerText = total;
-}
-function changeQty(code, d){
-  cart[code].qty += d;
-  if(cart[code].qty <= 0) delete cart[code];
+  saveLocalCart();
   render();
 }
-function saveBill(){
-  let items = Object.values(cart);
-  if(items.length==0){ alert("Bill khali hai"); return; }
-  fetch(API, {method:"POST", body:JSON.stringify(items)})
-  .then(()=>{ 
-    alert("Bill Save ho gaya! Naya bill shuru karein"); 
-    cart={}; render();
+window.changeQty = changeQty;
+
+function cartTotals() {
+  let total = 0;
+  let items = 0;
+  cartOrder.forEach(code => {
+    const item = cart[code];
+    if (!item) return;
+    total += (Number(item.price) || 0) * item.qty;
+    items += item.qty;
   });
+  return {total, items};
 }
+function render() {
+  updateBillMeta();
+  if (!cartOrder.length) {
+    els.cart.innerHTML = '<tr><td colspan="4" class="empty">Abhi bill khali hai. Product scan karein.</td></tr>';
+  } else {
+    els.cart.innerHTML = cartOrder.map((code, index) => {
+      const item = cart[code];
+      const lineTotal = (Number(item.price) || 0) * item.qty;
+      return `<tr class="${index === 0 ? "newest" : ""}">
+        <td>${escapeHtml(item.name)}${index === 0 ? '<span class="new-tag">NEW</span>' : ""}<span class="barcode">${escapeHtml(item.barcode)}</span></td>
+        <td class="num">${money(item.price)}</td>
+        <td><div class="qty"><button type="button" aria-label="Quantity kam karein" onclick="changeQty('${escapeHtml(code)}',-1)">−</button><strong>${item.qty}</strong><button type="button" aria-label="Quantity barhayen" onclick="changeQty('${escapeHtml(code)}',1)">+</button></div></td>
+        <td class="num"><strong>${money(lineTotal)}</strong></td>
+      </tr>`;
+    }).join("");
+  }
+  const totals = cartTotals();
+  els.grand.textContent = money(totals.total);
+  els.printGrand.textContent = money(totals.total);
+  els.itemCount.textContent = totals.items + (totals.items === 1 ? " item" : " items");
+  updateChange(totals.total);
+}
+function updateChange(total) {
+  const cash = Number(els.cash.value);
+  if (!els.cash.value || Number.isNaN(cash)) {
+    els.change.textContent = "";
+  } else if (cash >= total) {
+    els.change.textContent = "Change: Rs " + money(cash - total);
+  } else {
+    els.change.textContent = "Baqi: Rs " + money(total - cash);
+  }
+}
+els.cash.addEventListener("input", () => updateChange(cartTotals().total));
+
+function setSaving(saving) {
+  isSaving = saving;
+  els.save.disabled = saving;
+  els.print.disabled = saving;
+  els.usb.disabled = saving;
+  els.manual.disabled = saving;
+  els.save.textContent = saving ? "SAVE HO RAHA HAI..." : "SAVE BILL";
+}
+async function saveBill() {
+  if (isSaving) return;
+  if (!cartOrder.length) {
+    setStatus("Bill khali hai.", "error");
+    return;
+  }
+
+  // Display is newest-first; send to the Sheet in the original scan order.
+  const items = [...cartOrder].reverse().map(code => cart[code]);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
+  setSaving(true);
+  setStatus("Bill Google Sheet me save ho raha hai...", "busy");
+
+  try {
+    const response = await fetch(API, {
+      method: "POST",
+      body: JSON.stringify(items),
+      signal: controller.signal
+    });
+    const responseText = await response.text();
+    let responseData = null;
+    try { responseData = JSON.parse(responseText); } catch (_) {}
+
+    const explicitError = responseData && (
+      responseData.error ||
+      responseData.success === false ||
+      String(responseData.status || "").toLowerCase() === "error"
+    );
+    if (!response.ok || explicitError) {
+      throw new Error("Sheet ne bill save confirm nahi kiya");
+    }
+
+    cart = {};
+    cartOrder = [];
+    billSessionId = makeId("B");
+    els.cash.value = "";
+    localStorage.removeItem(CART_KEY);
+    render();
+    setStatus("Bill save ho gaya! Naya bill shuru karein.");
+    if (!window.matchMedia("(pointer: coarse)").matches) els.usb.focus();
+  } catch (error) {
+    if (error && error.name === "AbortError") {
+      setStatus("Save ka jawab nahi aya. Dobara save karne se pehle Sales tab check karein taake bill double na ho.", "error");
+    } else {
+      setStatus("Bill save nahi hua. Bill screen par mehfooz hai, internet check karke dobara try karein.", "error");
+    }
+  } finally {
+    clearTimeout(timeout);
+    setSaving(false);
+  }
+}
+els.save.addEventListener("click", saveBill);
+els.print.addEventListener("click", () => {
+  updateBillMeta();
+  window.print();
+});
+
+// Each device keeps its own cart, so two or three counters can bill at the
+// same time and save separate bills to the same Google Sheet. Product prices
+// are refreshed periodically so every device picks up Sheet changes.
+restoreLocalCart();
+render();
+startScanner();
+loadProducts(true);
+setInterval(() => {
+  if (!isSaving && !document.hidden) loadProducts(false);
+}, 120000);
 </script>
 </body>
 </html>
